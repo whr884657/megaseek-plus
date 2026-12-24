@@ -1,0 +1,50 @@
+{
+  "author": "champeil",
+  "description": "MegaSeek provider plugin for Magpie: free daily-token deepseek V4.1 Flash, quota from the x-quota headers, per-account concurrency and reset-aware rotation",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./opencode2.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "opencode.mjs",
+    "opencode2.mjs",
+    "src/",
+    "test/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "magpie",
+    "magpie-plugin",
+    "megaseek",
+    "megaseek-plus",
+    "deepseek",
+    "provider",
+    "auth",
+    "free"
+  ],
+  "license": "MIT",
+  "magpie": {
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHBhdGggZmlsbD0iI2ZmZDYwYSIgZD0iTTAgMGgyMHYyMEgweiIvPjxwYXRoIGZpbGw9IiMwYTBjMGIiIGQ9Ik0xMiAxMmg4djhoLTh6Ii8+PC9zdmc+",
+    "maxConcurrency": 3,
+    "name": "MegaSeek Plus",
+    "summary": {
+      "en": "MegaSeek with batch key import (one per line, checked concurrently)",
+      "zh": "MegaSeek 二开版，支持批量导入密钥（每行一个、并发校验）"
+    }
+  },
+  "main": "./opencode.mjs",
+  "name": "megaseek-plus",
+  "private": false,
+  "scripts": {
+    "check": "node --check index.mjs && node --check src/index.mjs && node test/all.mjs",
+    "test": "node test/all.mjs"
+  },
+  "type": "module",
+  "version": "0.1.4"
+}
