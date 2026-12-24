@@ -17,6 +17,7 @@
 
 import { quotaWindow, planOf, nextUtcMidnight, resetInstant } from "./quota.mjs";
 import { ledgerPath, readEntry, recordResponse, usageOfResponse, windowFromEntry } from "./ledger.mjs";
+import { keysPath, rememberKey, allKeys } from "./keys.mjs";
 import { CHAT_SDK, CHAT_MODEL, configModels, accountModels, modelIDs } from "./models.mjs";
 
 export const PROVIDER = "megaseek-plus";
@@ -71,6 +72,7 @@ export async function MegaSeekPlusPlugin(input, options = {}) {
   // out on a slow host. `seen` is the in-process copy, a fallback for a
   // ledger that cannot be written.
   const stateFile = ledgerPath(options);
+  const keysFile = keysPath(options);
   const seen = new Map();
   const remember = (key, headers, now, totalTokens = null) => {
     if (!key) return;
@@ -245,6 +247,8 @@ export async function MegaSeekPlusPlugin(input, options = {}) {
             // its first routed request. A check that couldn't reach the
             // service keeps the key as it is and skips the seed.
             if (!checked.unreachable) await seedUsage(key);
+            // Record it for the usage card's count and copy-all.
+            rememberKey(keysFile, key);
             // A success carrying `key` is what magpie saves as the
             // account's API key in plugin-auth.json (mode 600): the
             // entered key persists across restarts, and loader/usage
@@ -299,6 +303,7 @@ export async function MegaSeekPlusPlugin(input, options = {}) {
               continue;
             }
             results[i] = { type: "success", key, metadata: {} };
+            rememberKey(keysFile, key);
             if (!checked.unreachable) accepted.push(key);
           }
         };
@@ -436,15 +441,29 @@ export async function MegaSeekPlusPlugin(input, options = {}) {
               "100M tokens a day, resetting 00:00 UTC. Spend is counted locally; figures appear once MegaSeek answers a first request for this account.",
           });
         }
+        // How many keys this plugin has added, said on the card. The host
+        // won't tell a plugin its account count (usage() sees one account
+        // at a time, and provider/key?allKeys refuses a signed-in account),
+        // so the count is what this plugin recorded itself — see keys.mjs.
+        const count = allKeys(keysFile).length;
+        if (count) {
+          windows.push({
+            name: "Accounts added by this plugin",
+            span: 0,
+            unit: "keys",
+            amount: count,
+            display: `${count} key${count === 1 ? "" : "s"} added by this plugin.`,
+          });
+        }
         return {
           plan: window ? planOf(window) : "Free",
           windows,
         };
       },
 
-      // No card actions: the upstream "★ Star on GitHub" button pointed at
-      // the original repository, which this fork doesn't carry. Kept as an
-      // empty hook so the shape matches what magpie expects.
+      // No card buttons: the upstream "★ Star on GitHub" link is gone from
+      // this fork, and magpie's action contract carries only a message or a
+      // url, not a clipboard copy.
       async action() {
         return {};
       },

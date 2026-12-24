@@ -390,3 +390,20 @@ test("import answers a cancelled batch without throwing", async () => {
   assert.equal(results.length, 3);
   assert.ok(results.every((r) => r.type === "failed"));
 });
+
+test("usage card says how many keys this plugin added", async () => {
+  const file = stateFile();
+  const keysFile = join(SCRATCH, "keys-" + Math.random().toString(36).slice(2) + ".json");
+  const reply = () => json({ object: "list", data: [{ id: CHAT_MODEL }], usage: { total_tokens: 10 } }, 200, QUOTA);
+  const plugin = await MegaSeekPlusPlugin({}, { fetchImpl: async () => reply(), stateFile: file, keysFile, seedUsage: false });
+  // no keys yet: no count window
+  const before = await plugin.auth.usage(async () => account);
+  assert.equal(before.windows.some((w) => w.unit === "keys"), false);
+  // import two keys: the card then says 2
+  await plugin.auth.import(["k1\nk2"]);
+  const after = await plugin.auth.usage(async () => account);
+  const w = after.windows.find((x) => x.unit === "keys");
+  assert.ok(w, "a keys-count window");
+  assert.equal(w.amount, 2);
+  assert.match(w.display, /2 keys added/);
+});
